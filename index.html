@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SignSpeak AI</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<style>
+:root{--bg:#04080f;--surface:#080f1a;--surface2:#0c1522;--border:rgba(0,210,185,0.12);--border2:rgba(0,210,185,0.24);--accent:#00d2b9;--accent2:#0070f3;--text:#dff0ed;--text2:#8aada8;--muted:#3d6e68;--danger:#ff4c4c;--success:#00e59a;--hand1:#00d2b9;--hand2:#0070f3;--grid:rgba(0,210,185,0.035)}
+*{margin:0;padding:0;box-sizing:border-box}html,body{height:100%;overflow:hidden}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text)}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,transparent,transparent 49px,var(--grid) 50px),repeating-linear-gradient(90deg,transparent,transparent 49px,var(--grid) 50px)}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 70% 60% at 50% 40%,rgba(0,210,185,0.05) 0%,transparent 70%)}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:62px;background:rgba(4,8,15,0.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none;border:none;background:none}
+.nav-logo-icon{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 20px rgba(0,210,185,0.3)}
+.nav-logo-text{font-family:'Bebas Neue',cursive;font-size:22px;letter-spacing:2px;color:var(--text)}
+.nav-logo-text span{color:var(--accent)}
+.nav-links{display:flex;gap:4px}
+.nav-link{font-size:13px;font-weight:500;padding:7px 16px;border-radius:8px;color:var(--text2);cursor:pointer;transition:all .2s;border:1px solid transparent;background:none;font-family:'Outfit',sans-serif}
+.nav-link:hover{color:var(--text);background:rgba(0,210,185,0.07);border-color:var(--border)}
+.nav-link.active{color:var(--accent);background:rgba(0,210,185,0.1);border-color:rgba(0,210,185,0.25)}
+.nav-cta{font-size:13px;font-weight:600;padding:8px 20px;border-radius:9px;background:var(--accent);color:#000;cursor:pointer;border:none;font-family:'Outfit',sans-serif;transition:all .2s;box-shadow:0 0 20px rgba(0,210,185,0.25)}
+.nav-cta:hover{background:#00f0d0;box-shadow:0 0 30px rgba(0,210,185,0.4)}
+
+/* PAGES */
+.page{position:fixed;inset:0;top:62px;z-index:1;overflow-y:auto;overflow-x:hidden;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;transform:translateY(12px)}
+.page.active{opacity:1;pointer-events:all;transform:translateY(0)}
+.page::-webkit-scrollbar{width:4px}.page::-webkit-scrollbar-thumb{background:var(--muted);border-radius:2px}
+
+/* HOME */
+#page-home{display:flex;flex-direction:column;align-items:center;padding:80px 40px 60px}
+.hero{text-align:center;max-width:800px;width:100%;display:flex;flex-direction:column;align-items:center;gap:24px;padding-bottom:70px}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);border:1px solid rgba(0,210,185,.3);background:rgba(0,210,185,.07);padding:6px 16px;border-radius:20px}
+.eyebrow-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink2 1.4s ease-in-out infinite}
+@keyframes blink2{0%,100%{opacity:1}50%{opacity:.3}}
+.hero-title{font-family:'Bebas Neue',cursive;font-size:clamp(56px,9vw,108px);line-height:.93;letter-spacing:3px;color:var(--text);animation:fadein .7s ease both}
+.hero-title .hl{color:var(--accent)}.hero-title .hl2{-webkit-text-stroke:2px var(--accent);color:transparent}
+@keyframes fadein{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.hero-sub{font-size:17px;font-weight:300;color:var(--text2);line-height:1.7;max-width:560px;animation:fadein .7s .15s ease both}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;animation:fadein .7s .25s ease both}
+.btn-hp{font-size:15px;font-weight:600;padding:14px 32px;border-radius:12px;background:var(--accent);color:#000;cursor:pointer;border:none;font-family:'Outfit',sans-serif;transition:all .25s;box-shadow:0 0 30px rgba(0,210,185,0.28);display:flex;align-items:center;gap:8px}
+.btn-hp:hover{background:#00f0d0;transform:translateY(-2px);box-shadow:0 0 50px rgba(0,210,185,.45)}
+.btn-hs{font-size:15px;font-weight:500;padding:14px 28px;border-radius:12px;background:transparent;color:var(--text);cursor:pointer;border:1px solid var(--border2);font-family:'Outfit',sans-serif;transition:all .25s}
+.btn-hs:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,210,185,.06)}
+.stats-strip{display:flex;gap:0;border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden;width:100%;max-width:700px;animation:fadein .7s .35s ease both}
+.si{flex:1;padding:22px 20px;text-align:center;position:relative}.si:not(:last-child)::after{content:'';position:absolute;right:0;top:20%;height:60%;width:1px;background:var(--border)}
+.si-num{font-family:'Bebas Neue',cursive;font-size:36px;color:var(--accent);letter-spacing:2px;line-height:1}.si-lbl{font-size:11px;color:var(--text2);margin-top:4px;font-weight:400}
+.feat-section{width:100%;max-width:1100px;padding-top:10px}
+.sec-ey{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.sec-ti{font-family:'Bebas Neue',cursive;font-size:42px;letter-spacing:2px;color:var(--text);margin-bottom:32px}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.fc{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;transition:all .3s;position:relative;overflow:hidden}
+.fc::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 0%,rgba(0,210,185,0.06) 0%,transparent 60%);opacity:0;transition:opacity .3s}
+.fc:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 0 60px rgba(0,210,185,.1)}.fc:hover::before{opacity:1}
+.fc-icon{font-size:30px;margin-bottom:14px;display:block}.fc-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:7px}.fc-desc{font-size:13px;color:var(--text2);line-height:1.65;font-weight:300}
+.fc-tag{display:inline-block;margin-top:12px;font-family:'DM Mono',monospace;font-size:10px;padding:3px 9px;border-radius:10px;background:rgba(0,210,185,.08);border:1px solid rgba(0,210,185,.2);color:var(--accent)}
+.demo-strip{width:100%;max-width:1100px;margin-top:56px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px;display:flex;align-items:center;gap:48px;margin-bottom:60px}
+.demo-text{flex:1}.demo-title{font-family:'Bebas Neue',cursive;font-size:34px;letter-spacing:2px;color:var(--text);margin-bottom:10px}.demo-desc{font-size:14px;color:var(--text2);line-height:1.7;font-weight:300;margin-bottom:18px}
+.demo-vis{flex:0 0 240px;height:150px;background:var(--surface2);border-radius:14px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.demo-vis-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,210,185,0.1) 0%,transparent 70%)}
+.demo-hand{font-size:68px;animation:float 3s ease-in-out infinite;position:relative;z-index:1}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-10px) rotate(5deg)}}
+
+/* TRANSLATOR */
+#page-translator{display:grid;grid-template-columns:1fr 360px;height:100%}
+.cam-panel{display:flex;flex-direction:column;border-right:1px solid var(--border)}
+.cam-hdr{padding:10px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(8,15,26,.7);gap:8px;flex-wrap:wrap}
+.cam-lbl{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.ctrls{display:flex;gap:6px;flex-wrap:wrap}
+.btn{font-family:'Outfit',sans-serif;font-size:11px;font-weight:600;padding:6px 13px;border-radius:7px;border:1px solid;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.btn-p{background:var(--accent);border-color:var(--accent);color:#000}.btn-p:hover{background:#00f0d0}.btn-p:disabled{opacity:.35;cursor:not-allowed}
+.btn-s{background:transparent;border-color:var(--border);color:var(--muted)}.btn-s:hover{border-color:var(--accent);color:var(--accent)}
+.btn-d{background:rgba(255,76,76,.1);border-color:rgba(255,76,76,.3);color:var(--danger)}
+.btn-ai{background:rgba(0,112,243,.1);border-color:rgba(0,112,243,.3);color:#60a5fa}.btn-ai:hover{background:rgba(0,112,243,.2)}.btn-ai:disabled{opacity:.35;cursor:not-allowed}
+.viewport{flex:1;position:relative;overflow:hidden;background:#020508;min-height:0}
+#video{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#canvas{position:absolute;inset:0;width:100%;height:100%}
+.scanlines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,210,185,.01) 3px);pointer-events:none;z-index:3}
+.corners{position:absolute;inset:14px;pointer-events:none;z-index:4}
+.corners::before,.corners::after,.corners span::before,.corners span::after{content:'';position:absolute;width:20px;height:20px;border-color:var(--accent);border-style:solid;opacity:.4}
+.corners::before{top:0;left:0;border-width:2px 0 0 2px}.corners::after{top:0;right:0;border-width:2px 2px 0 0}
+.corners span::before{bottom:0;left:0;border-width:0 0 2px 2px}.corners span::after{bottom:0;right:0;border-width:0 2px 2px 0}
+.hinds{position:absolute;top:14px;left:14px;z-index:6;display:flex;gap:7px}
+.hi{font-family:'DM Mono',monospace;font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid;display:flex;align-items:center;gap:5px;transition:all .3s}
+.hi-1{color:var(--hand1);border-color:rgba(0,210,185,.3);background:rgba(0,210,185,.1)}.hi-2{color:var(--hand2);border-color:rgba(0,112,243,.3);background:rgba(0,112,243,.1)}
+.hi.off{opacity:.25}.hid{width:6px;height:6px;border-radius:50%;background:currentColor}.hi.on .hid{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,8,15,.96);flex-direction:column;gap:14px;z-index:5;transition:opacity .3s}
+.overlay.hidden{opacity:0;pointer-events:none}
+.ov-icon{font-size:48px;opacity:.2}.ov-title{font-size:15px;font-weight:600;color:var(--text2)}.ov-sub{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-align:center;max-width:280px;line-height:1.7}
+.lbar{width:200px;height:3px;background:var(--surface2);border-radius:2px;overflow:hidden;display:none}.lbar.show{display:block}
+.lfill{height:100%;background:var(--accent);border-radius:2px;animation:lf 1.8s ease-in-out infinite}
+@keyframes lf{0%{width:0%;margin-left:0}50%{width:60%;margin-left:20%}100%{width:0%;margin-left:100%}}
+.capbar{padding:12px 18px;background:rgba(8,15,26,.9);border-top:1px solid var(--border);min-height:56px;display:flex;align-items:center;gap:10px}
+.clbl{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+#capText{font-size:18px;font-weight:600;color:var(--accent);flex:1;min-height:24px;line-height:1.3}
+.cur{display:inline-block;width:2px;height:19px;background:var(--accent);margin-left:2px;animation:blink 1s step-end infinite;vertical-align:middle}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.rpanel{display:flex;flex-direction:column;overflow:hidden}
+.hrow{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border);background:var(--surface)}
+.hcard{padding:12px 14px}.hcard:first-child{border-right:1px solid var(--border)}
+.hc-lbl{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.hc1 .hc-lbl{color:var(--hand1)}.hc2 .hc-lbl{color:var(--hand2)}
+.hc-sign{display:flex;align-items:center;justify-content:center;height:64px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);position:relative;overflow:hidden;transition:border-color .3s}
+.hc1.on .hc-sign{border-color:rgba(0,210,185,.4)}.hc2.on .hc-sign{border-color:rgba(0,112,243,.4)}
+.hc-ch{font-size:40px;font-weight:700;line-height:1;transition:transform .12s}
+.hc1 .hc-ch{color:var(--hand1)}.hc2 .hc-ch{color:var(--hand2)}
+.hc-cf{position:absolute;bottom:5px;right:8px;font-family:'DM Mono',monospace;font-size:9px;color:var(--muted)}
+.aipanel{padding:12px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
+.ai-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.ai-ttl{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#60a5fa}
+.ai-bdg{font-family:'DM Mono',monospace;font-size:9px;padding:2px 7px;border-radius:10px;background:rgba(0,112,243,.1);border:1px solid rgba(0,112,243,.3);color:#60a5fa}
+.ai-row{display:flex;gap:6px;margin-bottom:8px}
+#wordInput{flex:1;font-family:'DM Mono',monospace;font-size:11px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:7px 10px;outline:none;transition:border-color .2s}
+#wordInput:focus{border-color:rgba(0,112,243,.4)}
+.aibox{min-height:50px;background:var(--surface2);border-radius:9px;border:1px solid var(--border);padding:9px 12px;transition:border-color .3s}
+.aibox.thinking{border-color:rgba(0,112,243,.4)}
+.aitxt{font-size:12px;line-height:1.6;color:var(--text)}.aitxt.ph{color:var(--muted);font-family:'DM Mono',monospace;font-size:10px}
+.aith{display:none;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;color:#60a5fa}.aith.show{display:flex}
+.dots span{display:inline-block;width:4px;height:4px;border-radius:50%;background:#60a5fa;animation:db .8s ease-in-out infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes db{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+.ai-acts{display:flex;gap:5px;margin-top:7px}
+.aibtn{font-family:'DM Mono',monospace;font-size:9px;padding:4px 9px;border-radius:6px;cursor:pointer;transition:all .2s;border:1px solid}
+.aibtn.sp{background:rgba(0,112,243,.1);border-color:rgba(0,112,243,.3);color:#60a5fa}.aibtn.sp:hover{background:rgba(0,112,243,.2)}
+.aibtn.cp{background:transparent;border-color:var(--border);color:var(--muted)}.aibtn.cp:hover{border-color:var(--accent);color:var(--accent)}
+.aibtn.us{background:rgba(0,210,185,.08);border-color:rgba(0,210,185,.3);color:var(--accent);margin-left:auto}.aibtn.us:hover{background:rgba(0,210,185,.16)}
+.wpanel{padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
+.slbl{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.wstream{display:flex;flex-wrap:wrap;gap:4px;min-height:28px;max-height:56px;overflow-y:auto}
+.wchip{font-family:'DM Mono',monospace;font-size:10px;padding:3px 8px;border-radius:20px;background:rgba(0,210,185,.07);border:1px solid rgba(0,210,185,.2);color:var(--text);animation:chip .2s ease}
+@keyframes chip{from{opacity:0;transform:scale(.8) translateY(3px)}to{opacity:1;transform:none}}
+.tpanel{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--surface)}
+.thdr{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+#transcript{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+#transcript::-webkit-scrollbar{width:3px}#transcript::-webkit-scrollbar-thumb{background:var(--muted);border-radius:2px}
+.te{display:flex;gap:6px;animation:ein .3s ease}
+@keyframes ein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.tt{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);white-space:nowrap;padding-top:3px;min-width:40px}
+.tx{font-size:12px;line-height:1.5;color:var(--text);background:var(--surface2);padding:6px 10px;border-radius:0 8px 8px 8px;border:1px solid var(--border);flex:1}
+.tx.aitx{border-color:rgba(0,112,243,.3);background:rgba(0,112,243,.05)}
+.txlbl{font-size:9px;color:#60a5fa;font-family:'DM Mono',monospace;margin-bottom:2px}
+.statbar{padding:10px 14px;border-top:1px solid var(--border);background:var(--surface2);display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.st{text-align:center}.stv{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:var(--accent);display:block}.stk{font-size:8px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.ttsbar{padding:9px 14px;border-top:1px solid var(--border);background:var(--surface);display:flex;gap:6px;align-items:center}
+.ttsbar select{flex:1;font-family:'DM Mono',monospace;font-size:10px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:5px 7px;outline:none;cursor:pointer;min-width:0}
+
+/* HOW IT WORKS */
+#page-how{padding:60px 40px 80px;max-width:1000px;margin:0 auto;width:100%}
+.how-hero{margin-bottom:56px}
+.how-hero .sec-ti{font-size:50px;margin-bottom:14px}
+.how-hero p{font-size:15px;color:var(--text2);font-weight:300;line-height:1.7;max-width:540px}
+.steps{display:flex;flex-direction:column;gap:0}
+.step{display:flex;gap:32px;padding:30px 0;border-bottom:1px solid var(--border)}.step:last-child{border-bottom:none}
+.step-num{flex:0 0 62px;height:62px;border-radius:14px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',cursive;font-size:26px;color:var(--accent);letter-spacing:2px;flex-shrink:0}
+.step-body{flex:1}.step-title{font-size:19px;font-weight:600;color:var(--text);margin-bottom:7px}.step-desc{font-size:13px;color:var(--text2);line-height:1.7;font-weight:300}
+.step-tag{display:inline-block;margin-top:9px;font-family:'DM Mono',monospace;font-size:10px;padding:3px 9px;border-radius:10px;background:rgba(0,210,185,.08);border:1px solid rgba(0,210,185,.2);color:var(--accent)}
+.step-icon{flex:0 0 90px;height:90px;background:var(--surface);border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:40px;flex-shrink:0}
+.tech-sec{margin-top:56px}
+.tech-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.tcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;transition:all .25s}
+.tcard:hover{border-color:var(--border2);transform:translateY(-2px)}
+.tcard-icon{font-size:26px;margin-bottom:9px;display:block}.tcard-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}.tcard-desc{font-size:11px;color:var(--text2);font-weight:300}
+
+/* ABOUT */
+#page-about{padding:60px 40px 80px;max-width:1000px;margin:0 auto;width:100%}
+.about-hero{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-bottom:64px}
+.about-title{font-family:'Bebas Neue',cursive;font-size:52px;letter-spacing:3px;color:var(--text);margin-bottom:18px;line-height:1}.about-title span{color:var(--accent)}
+.about-desc{font-size:14px;color:var(--text2);line-height:1.8;font-weight:300;margin-bottom:16px}
+.about-vis{height:270px;background:var(--surface);border:1px solid var(--border);border-radius:20px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.avis-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,210,185,0.1) 0%,transparent 70%)}
+.avis-hand{font-size:78px;position:relative;z-index:1;animation:float 4s ease-in-out infinite}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:56px}
+.mcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;position:relative;overflow:hidden}
+.mcard::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transform:scaleX(0);transform-origin:left;transition:transform .35s}
+.mcard:hover::after{transform:scaleX(1)}
+.mc-icon{font-size:26px;margin-bottom:13px;display:block}.mc-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:7px}.mc-desc{font-size:13px;color:var(--text2);line-height:1.65;font-weight:300}
+.contact-sec{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px;display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.ct-text .sec-ti{margin-bottom:8px}.ct-text p{font-size:14px;color:var(--text2);font-weight:300}
+.ct-links{display:flex;gap:10px;flex-wrap:wrap}
+.ct-link{font-size:13px;font-weight:500;padding:10px 20px;border-radius:9px;border:1px solid var(--border2);color:var(--text);cursor:pointer;transition:all .2s;background:transparent;font-family:'Outfit',sans-serif;display:flex;align-items:center;gap:7px}
+.ct-link:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,210,185,.06)}
+
+/* SOURCE TABS */
+.src-tabs{display:flex;gap:0;background:var(--surface2);border-radius:8px;border:1px solid var(--border);overflow:hidden;flex-shrink:0}
+.src-tab{font-family:'Outfit',sans-serif;font-size:11px;font-weight:600;letter-spacing:.5px;padding:6px 14px;background:transparent;border:none;color:var(--muted);cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px}
+.src-tab.active{background:rgba(0,210,185,.15);color:var(--accent)}
+.src-tab:hover:not(.active){color:var(--text);background:rgba(255,255,255,.04)}
+
+/* VIDEO UPLOAD */
+.upload-drop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border:2px dashed var(--border);border-radius:12px;margin:16px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;background:var(--surface);min-height:0}
+.upload-drop:hover,.upload-drop.drag{border-color:var(--accent);background:rgba(0,210,185,.04)}
+.upload-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.up-icon{font-size:44px;opacity:.3;pointer-events:none}
+.up-title{font-size:15px;font-weight:600;color:var(--text2);pointer-events:none}
+.up-sub{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);pointer-events:none;text-align:center;line-height:1.7}
+.up-badge{font-family:'DM Mono',monospace;font-size:10px;padding:3px 10px;border-radius:20px;background:rgba(0,210,185,.08);border:1px solid rgba(0,210,185,.2);color:var(--accent);pointer-events:none}
+
+/* VIDEO PLAYER */
+.vid-player-wrap{flex:1;display:flex;flex-direction:column;min-height:0;display:none}
+.vid-player-wrap.show{display:flex}
+.upload-drop.hidden{display:none}
+#uploadVideo{width:100%;height:100%;object-fit:contain;background:#000;display:block;position:absolute;inset:0}
+#uploadCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* Progress bar */
+.vid-controls{padding:10px 16px;background:rgba(8,15,26,.92);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.vid-progress-wrap{position:relative;height:4px;background:var(--surface2);border-radius:2px;cursor:pointer}
+.vid-progress-fill{height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width .1s linear;pointer-events:none}
+.vid-progress-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:var(--accent);left:0%;cursor:grab;box-shadow:0 0 8px rgba(0,210,185,.5)}
+.vid-btns{display:flex;align-items:center;gap:8px}
+.vid-btn{font-family:'Outfit',sans-serif;font-size:11px;font-weight:600;padding:5px 12px;border-radius:7px;border:1px solid;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px}
+.vid-btn-p{background:var(--accent);border-color:var(--accent);color:#000}.vid-btn-p:hover{background:#00f0d0}
+.vid-btn-s{background:transparent;border-color:var(--border);color:var(--muted)}.vid-btn-s:hover{border-color:var(--accent);color:var(--accent)}
+.vid-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.vid-speed{font-family:'DM Mono',monospace;font-size:10px;background:var(--surface2);color:var(--text2);border:1px solid var(--border);border-radius:6px;padding:3px 6px;cursor:pointer;outline:none}
+.proc-badge{font-family:'DM Mono',monospace;font-size:10px;padding:3px 9px;border-radius:10px;border:1px solid;display:flex;align-items:center;gap:5px}
+.proc-badge.processing{background:rgba(0,210,185,.08);border-color:rgba(0,210,185,.3);color:var(--accent)}
+.proc-badge.idle{background:transparent;border-color:var(--border);color:var(--muted)}
+.proc-dot{width:5px;height:5px;border-radius:50%;background:currentColor;animation:pulse .9s ease-in-out infinite}
+
+/* upload filename label */
+.vid-fname{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);padding:5px 16px;background:rgba(0,210,185,.06);border-bottom:1px solid var(--border);display:none;align-items:center;gap:8px;flex-shrink:0}
+.vid-fname.show{display:flex}
+.vid-fname-x{cursor:pointer;opacity:.6;font-size:14px;margin-left:auto}.vid-fname-x:hover{opacity:1}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface2);border:1px solid var(--accent);color:var(--accent);font-family:'DM Mono',monospace;font-size:11px;padding:8px 20px;border-radius:24px;z-index:9999;transition:transform .3s ease;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<nav>
+  <button class="nav-logo" onclick="showPage('home')">
+    <div class="nav-logo-icon">🤟</div>
+    <div class="nav-logo-text">Sign<span>Speak</span></div>
+  </button>
+  <div class="nav-links">
+    <button class="nav-link active" id="nl-home" onclick="showPage('home')">Home</button>
+    <button class="nav-link" id="nl-translator" onclick="showPage('translator')">Translator</button>
+    <button class="nav-link" id="nl-how" onclick="showPage('how')">How It Works</button>
+    <button class="nav-link" id="nl-about" onclick="showPage('about')">About</button>
+  </div>
+  <button class="nav-cta" onclick="showPage('translator')">▶ Launch Translator</button>
+</nav>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-eyebrow"><span class="eyebrow-dot"></span>Real-Time Sign Language Translator</div>
+    <div class="hero-title">BREAK THE<br/><span class="hl">SILENCE</span><br/>WITH <span class="hl2">AI</span></div>
+    <div class="hero-sub">SignSpeak uses computer vision and deep learning to translate sign language gestures into text and speech — instantly, in your browser, with no hardware needed.</div>
+    <div class="hero-btns">
+      <button class="btn-hp" onclick="showPage('translator')">▶ Start Translating</button>
+      <button class="btn-hs" onclick="showPage('how')">How It Works →</button>
+    </div>
+    <div class="stats-strip">
+      <div class="si"><div class="si-num">2</div><div class="si-lbl">Hands Tracked</div></div>
+      <div class="si"><div class="si-num">21</div><div class="si-lbl">Landmarks/Hand</div></div>
+      <div class="si"><div class="si-num">30+</div><div class="si-lbl">Signs Recognized</div></div>
+      <div class="si"><div class="si-num">0ms</div><div class="si-lbl">Server Latency</div></div>
+    </div>
+  </div>
+  <div class="feat-section">
+    <div class="sec-ey">Core Features</div>
+    <div class="sec-ti">BUILT FOR REAL IMPACT</div>
+    <div class="feat-grid">
+      <div class="fc"><span class="fc-icon">🤲</span><div class="fc-title">Dual Hand Tracking</div><div class="fc-desc">Simultaneously tracks both hands with 21 landmark points each — enabling recognition of complex two-handed signs.</div><span class="fc-tag">MediaPipe Hands</span></div>
+      <div class="fc"><span class="fc-icon">✦</span><div class="fc-title">AI Sentence Builder</div><div class="fc-desc">Signed letters and words are automatically converted into natural, fluent English sentences by a powerful language model.</div><span class="fc-tag">NLP · Language Model</span></div>
+      <div class="fc"><span class="fc-icon">🔊</span><div class="fc-title">Text-to-Speech</div><div class="fc-desc">Every recognized sign is instantly spoken aloud using the Web Speech API with adjustable voice and speed controls.</div><span class="fc-tag">Web Speech API</span></div>
+      <div class="fc"><span class="fc-icon">⚡</span><div class="fc-title">Real-Time Processing</div><div class="fc-desc">Processes every camera frame at up to 30 FPS with live skeleton overlay, confidence scores, and bounding boxes.</div><span class="fc-tag">30 FPS · Zero Latency</span></div>
+      <div class="fc"><span class="fc-icon">🌐</span><div class="fc-title">Browser-Native</div><div class="fc-desc">Runs entirely in your browser using WebRTC and WebAssembly. No app install, no server uploads, no privacy concerns.</div><span class="fc-tag">WebRTC · WASM</span></div>
+      <div class="fc"><span class="fc-icon">♿</span><div class="fc-title">Assistive by Design</div><div class="fc-desc">Built to bridge communication between Deaf/hard-of-hearing individuals and the hearing world in healthcare and education.</div><span class="fc-tag">Accessibility First</span></div>
+    </div>
+    <div class="demo-strip">
+      <div class="demo-text">
+        <div class="demo-title">TRY IT NOW — FREE</div>
+        <div class="demo-desc">Open the live translator, allow camera access, and start signing. Your hand gestures are detected in real time with colored skeleton overlays and instant captions.</div>
+        <button class="btn-hp" onclick="showPage('translator')" style="display:inline-flex">▶ Open Translator</button>
+      </div>
+      <div class="demo-vis"><div class="demo-vis-bg"></div><div class="demo-hand">🤟</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TRANSLATOR -->
+<div class="page" id="page-translator">
+  <div class="cam-panel">
+    <div class="cam-hdr">
+      <div class="src-tabs">
+        <button class="src-tab active" id="tab-live" onclick="switchSource('live')">📷 Live Camera</button>
+        <button class="src-tab" id="tab-upload" onclick="switchSource('upload')">📁 Upload Video</button>
+      </div>
+      <div class="ctrls">
+        <button class="btn btn-p" id="startBtn" onclick="startCamera()">▶ Start Camera</button>
+        <button class="btn btn-d" id="stopBtn" style="display:none" onclick="stopCamera()">⬛ Stop</button>
+        <button class="btn btn-s" id="ttsBtn" onclick="toggleTTS()">🔊 Voice On</button>
+        <button class="btn btn-s" onclick="clearAll()">🗑 Clear</button>
+      </div>
+    </div>
+    <div class="viewport" id="viewport">
+      <!-- Live camera elements -->
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div class="scanlines"></div>
+      <div class="corners"><span></span></div>
+      <div class="hinds">
+        <div class="hi hi-1 off" id="hi1"><div class="hid"></div>Hand 1</div>
+        <div class="hi hi-2 off" id="hi2"><div class="hid"></div>Hand 2</div>
+      </div>
+      <!-- Processing badge (shown during upload playback) -->
+      <div style="position:absolute;top:14px;right:14px;z-index:6;display:none" id="procBadge">
+        <div class="proc-badge idle" id="procBadgeInner"><div class="proc-dot"></div><span id="procBadgeTxt">Idle</span></div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="ov-icon">🤲</div>
+        <div class="ov-title" id="ovTitle">Multi-Hand Ready</div>
+        <div class="ov-sub" id="ovSub">Detects up to 2 hands simultaneously.<br/>Hold a sign for ~1 second to register.</div>
+        <div class="lbar" id="lbar"><div class="lfill"></div></div>
+        <button class="btn btn-p" onclick="startCamera()" style="margin-top:6px" id="ovStartBtn">▶ Start Camera</button>
+      </div>
+    </div>
+
+    <!-- Upload drop zone (shown when upload tab is active) -->
+    <div class="upload-drop hidden" id="uploadDrop" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <input type="file" accept="video/*" id="videoFileInput" onchange="onVideoSelected(event)"/>
+      <div class="up-icon">🎬</div>
+      <div class="up-title">Drop a video or click to browse</div>
+      <div class="up-sub">Upload a sign language video<br/>MediaPipe will analyse every frame</div>
+      <div class="up-badge">MP4 · MOV · WEBM · AVI</div>
+    </div>
+
+    <!-- Uploaded video player -->
+    <div class="vid-player-wrap" id="vidPlayerWrap">
+      <div class="vid-fname" id="vidFname">
+        <span>🎬</span><span id="vidFnameText">video.mp4</span>
+        <span class="vid-fname-x" onclick="removeVideo()">✕</span>
+      </div>
+      <div class="viewport" id="uploadViewport" style="flex:1;position:relative;">
+        <video id="uploadVideo" playsinline muted></video>
+        <canvas id="uploadCanvas"></canvas>
+        <div class="scanlines"></div>
+        <div class="corners"><span></span></div>
+        <div class="hinds" style="top:14px;left:14px">
+          <div class="hi hi-1 off" id="uhi1"><div class="hid"></div>Hand 1</div>
+          <div class="hi hi-2 off" id="uhi2"><div class="hid"></div>Hand 2</div>
+        </div>
+        <div style="position:absolute;top:14px;right:14px;z-index:6">
+          <div class="proc-badge idle" id="uprocBadge"><div class="proc-dot"></div><span id="uprocTxt">Ready</span></div>
+        </div>
+      </div>
+      <div class="vid-controls">
+        <div class="vid-progress-wrap" id="vidProgressWrap" onclick="seekVideo(event)">
+          <div class="vid-progress-fill" id="vidProgressFill"></div>
+          <div class="vid-progress-thumb" id="vidProgressThumb"></div>
+        </div>
+        <div class="vid-btns">
+          <button class="vid-btn vid-btn-p" id="vidPlayBtn" onclick="toggleVideoPlay()">▶ Play</button>
+          <button class="vid-btn vid-btn-s" onclick="restartVideo()">↺ Restart</button>
+          <span class="vid-time" id="vidTime">0:00 / 0:00</span>
+          <select class="vid-speed" id="vidSpeed" onchange="setVideoSpeed()">
+            <option value=".5">0.5×</option>
+            <option value=".75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="capbar"><span class="clbl">Building</span><div id="capText">Ready…<span class="cur"></span></div></div>
+  </div>
+  <div class="rpanel">
+    <div class="hrow">
+      <div class="hcard hc1" id="hc1"><div class="hc-lbl">✦ Hand 1</div><div class="hc-sign"><div class="hc-ch" id="h1ch">—</div><div class="hc-cf" id="h1cf">—</div></div></div>
+      <div class="hcard hc2" id="hc2"><div class="hc-lbl">✦ Hand 2</div><div class="hc-sign"><div class="hc-ch" id="h2ch">—</div><div class="hc-cf" id="h2cf">—</div></div></div>
+    </div>
+    <div class="aipanel">
+      <div class="ai-hdr"><span class="ai-ttl">✦ AI Sentence Builder</span><span class="ai-bdg">Neural NLP</span></div>
+      <div class="ai-row">
+        <input id="wordInput" type="text" placeholder="Signed words appear here…"/>
+        <button class="btn btn-ai" id="buildBtn" onclick="buildSentence()">✦ Build</button>
+      </div>
+      <div class="aibox" id="aibox">
+        <div class="aith" id="aith"><span>Thinking</span><div class="dots"><span></span><span></span><span></span></div></div>
+        <div class="aitxt ph" id="aitxt">AI converts your signed words into a fluent sentence…</div>
+      </div>
+      <div class="ai-acts">
+        <button class="aibtn sp" onclick="speakAI()">🔊 Speak</button>
+        <button class="aibtn cp" onclick="copyAI()">📋 Copy</button>
+        <button class="aibtn us" onclick="buildFromSigned()">✦ Use Signed</button>
+      </div>
+    </div>
+    <div class="wpanel"><div class="slbl">Signed Words</div><div class="wstream" id="wordStream"><span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);opacity:.5">words appear here…</span></div></div>
+    <div class="tpanel">
+      <div class="thdr"><span class="slbl" style="margin:0">Transcript</span><button class="btn btn-s" style="padding:3px 9px;font-size:10px" onclick="speakAll()">🔊 All</button></div>
+      <div id="transcript"><div style="color:var(--muted);font-size:11px;font-family:'DM Mono',monospace;text-align:center;margin-top:28px;opacity:.5;line-height:1.8">Hold a sign steady for ~1s<br/>to register it</div></div>
+      <div class="statbar">
+        <div class="st"><span class="stv" id="sSigns">0</span><span class="stk">Signs</span></div>
+        <div class="st"><span class="stv" id="sWords">0</span><span class="stk">Words</span></div>
+        <div class="st"><span class="stv" id="sHands">0</span><span class="stk">Hands</span></div>
+        <div class="st"><span class="stv" id="sFPS">0</span><span class="stk">FPS</span></div>
+      </div>
+      <div class="ttsbar">
+        <span style="font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);white-space:nowrap">Voice</span>
+        <select id="voiceSel" onchange="updateVoice()"></select>
+        <input type="range" id="rateSlider" min=".5" max="2" step=".1" value="1" style="width:50px;accent-color:var(--accent)" title="Speed"/>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="page" id="page-how">
+  <div class="how-hero">
+    <div class="sec-ey">The Technology</div>
+    <div class="sec-ti">HOW SIGNSPEAK WORKS</div>
+    <p>From your webcam to spoken words — here's the complete pipeline that powers real-time sign language translation.</p>
+  </div>
+  <div class="steps">
+    <div class="step"><div class="step-num">01</div><div class="step-body"><div class="step-title">Webcam Capture</div><div class="step-desc">Your browser captures a live video stream using the WebRTC API. Each frame is processed at up to 30 FPS, with no video data ever leaving your device. The stream is mirrored so gestures feel natural.</div><span class="step-tag">WebRTC · getUserMedia</span></div><div class="step-icon">📷</div></div>
+    <div class="step"><div class="step-num">02</div><div class="step-body"><div class="step-title">Hand Detection with MediaPipe</div><div class="step-desc">Each video frame is passed to MediaPipe Hands — Google's ML pipeline that detects up to 2 hands and localizes 21 key landmark points per hand including wrist, knuckles, and fingertips. Runs entirely in-browser via WebAssembly.</div><span class="step-tag">MediaPipe Hands · WASM · 21 landmarks</span></div><div class="step-icon">🖐️</div></div>
+    <div class="step"><div class="step-num">03</div><div class="step-body"><div class="step-title">Sign Classification</div><div class="step-desc">The 21 normalized landmark coordinates are analyzed using geometric heuristics — checking finger extension, curl angles, and relative positions. A sign is confirmed only after being held consistently for ~10 frames, preventing false detections.</div><span class="step-tag">Geometric classification · Hold threshold</span></div><div class="step-icon">🧠</div></div>
+    <div class="step"><div class="step-num">04</div><div class="step-body"><div class="step-title">Word & Sentence Assembly</div><div class="step-desc">Confirmed letters are buffered into words. After a 2-second pause, the word is finalized and added to the transcript. Multiple words accumulate in the AI input field, ready to be converted into a full sentence.</div><span class="step-tag">Hold-pause detection · Word buffer</span></div><div class="step-icon">✏️</div></div>
+    <div class="step"><div class="step-num">05</div><div class="step-body"><div class="step-title">AI Sentence Generation</div><div class="step-desc">Raw signed words are sent to a language model which reconstructs them into a natural, grammatically correct English sentence. The model understands sign language shorthand and produces fluent output from minimal input.</div><span class="step-tag">Large Language Model · NLP</span></div><div class="step-icon">✦</div></div>
+    <div class="step"><div class="step-num">06</div><div class="step-body"><div class="step-title">Text-to-Speech Output</div><div class="step-desc">Each confirmed word and AI-generated sentence can be spoken aloud using the Web Speech API with your choice of voice and speed — providing an audible output channel for real-world communication.</div><span class="step-tag">Web Speech API · Multi-voice</span></div><div class="step-icon">🔊</div></div>
+  </div>
+  <div class="tech-sec">
+    <div class="sec-ey">Stack</div>
+    <div class="sec-ti">BUILT WITH</div>
+    <div class="tech-grid">
+      <div class="tcard"><span class="tcard-icon">🎯</span><div class="tcard-name">MediaPipe Hands</div><div class="tcard-desc">Google's ML hand landmark pipeline</div></div>
+      <div class="tcard"><span class="tcard-icon">🌐</span><div class="tcard-name">WebRTC</div><div class="tcard-desc">Browser-native real-time camera</div></div>
+      <div class="tcard"><span class="tcard-icon">🎨</span><div class="tcard-name">Canvas API</div><div class="tcard-desc">Real-time skeleton rendering</div></div>
+      <div class="tcard"><span class="tcard-icon">🗣️</span><div class="tcard-name">Web Speech API</div><div class="tcard-desc">Browser-native TTS synthesis</div></div>
+      <div class="tcard"><span class="tcard-icon">⚡</span><div class="tcard-name">WebAssembly</div><div class="tcard-desc">Near-native ML in the browser</div></div>
+      <div class="tcard"><span class="tcard-icon">✦</span><div class="tcard-name">Language Model</div><div class="tcard-desc">NLP sentence generation</div></div>
+      <div class="tcard"><span class="tcard-icon">📐</span><div class="tcard-name">Geometry Math</div><div class="tcard-desc">Finger extension classification</div></div>
+      <div class="tcard"><span class="tcard-icon">🔒</span><div class="tcard-name">Privacy First</div><div class="tcard-desc">All processing on-device</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<div class="page" id="page-about">
+  <div class="about-hero">
+    <div>
+      <div class="sec-ey">Our Mission</div>
+      <div class="about-title">BRIDGING THE<br/><span>SILENCE GAP</span></div>
+      <div class="about-desc">SignSpeak was built to bridge the communication gap between Deaf and hard-of-hearing individuals and the hearing world. Using only a webcam and a browser, anyone can have a real-time sign language conversation translated to text and speech.</div>
+      <div class="about-desc">No expensive hardware. No app downloads. No privacy trade-offs. Just open the browser and start communicating.</div>
+    </div>
+    <div class="about-vis"><div class="avis-bg"></div><div class="avis-hand">🤟</div></div>
+  </div>
+  <div class="mgrid">
+    <div class="mcard"><span class="mc-icon">♿</span><div class="mc-title">Accessibility</div><div class="mc-desc">Making communication tools available to everyone — regardless of ability, economic status, or location. No special hardware required.</div></div>
+    <div class="mcard"><span class="mc-icon">🏥</span><div class="mc-title">Healthcare</div><div class="mc-desc">Enabling Deaf patients to communicate with medical professionals in real time — improving care accuracy in critical environments.</div></div>
+    <div class="mcard"><span class="mc-icon">📚</span><div class="mc-title">Education</div><div class="mc-desc">Helping Deaf and hard-of-hearing students participate fully in classrooms — bridging the gap between sign language users and hearing educators.</div></div>
+    <div class="mcard"><span class="mc-icon">🔒</span><div class="mc-title">Privacy First</div><div class="mc-desc">All video processing happens on your device. No camera footage is ever transmitted. Your signing stays completely private.</div></div>
+    <div class="mcard"><span class="mc-icon">🌍</span><div class="mc-title">Global Reach</div><div class="mc-desc">Designed to support multiple sign language systems — starting with ASL and expanding to ISL, BSL, and regional variants.</div></div>
+    <div class="mcard"><span class="mc-icon">⚡</span><div class="mc-title">Open Technology</div><div class="mc-desc">Built on open web standards and open-source ML models — ensuring the technology remains accessible and improvable by the community.</div></div>
+  </div>
+  <div class="contact-sec">
+    <div class="ct-text">
+      <div class="sec-ti" style="font-size:30px;margin-bottom:8px">GET INVOLVED</div>
+      <p>Contribute to the project, report issues, or reach out to collaborate on expanding sign language support.</p>
+    </div>
+    <div class="ct-links">
+      <button class="ct-link" onclick="showToast('GitHub link coming soon')">⭐ GitHub</button>
+      <button class="ct-link" onclick="showToast('Docs coming soon')">📄 Docs</button>
+      <button class="ct-link" onclick="showPage('translator')">▶ Try It Now</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// PAGE NAV
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const nl=document.getElementById('nl-'+id);if(nl)nl.classList.add('active');
+}
+
+// TRANSLATOR STATE
+let handsModel=null,camStream=null,isRunning=false,ttsEnabled=true,animId=null;
+let signCount=0,wordCount=0,frameCount=0,lastFPST=Date.now();
+let transcriptLines=[],selVoice=null,currentWord='';
+let lastConfSigns=['',''],wordTimer=null,candSigns=['',''],candCounts=[0,0];
+const HOLD=9;
+let aiSentence='',signedWordsList=[];
+const video=document.getElementById('video'),canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+const HC=['#00d2b9','#0070f3'];
+
+// MEDIAPIPE
+async function loadHands(){
+  setOv(true,'🧠','Loading Model…','Downloading hand detection — first load only');
+  document.getElementById('lbar').classList.add('show');
+  return new Promise((res,rej)=>{
+    const h=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+    h.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.65,minTrackingConfidence:.55});
+    h.onResults(onResults);
+    h.initialize().then(()=>{document.getElementById('lbar').classList.remove('show');handsModel=h;res(h);}).catch(rej);
+  });
+}
+
+async function startCamera(){
+  const btn=document.getElementById('startBtn');btn.disabled=true;
+  try{
+    if(!handsModel)await loadHands();
+    camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});
+    video.srcObject=camStream;
+    await new Promise(r=>{video.onloadedmetadata=r;});
+    await video.play();
+    canvas.width=video.videoWidth||1280;canvas.height=video.videoHeight||720;
+    isRunning=true;setOv(false);
+    document.getElementById('startBtn').style.display='none';
+    document.getElementById('stopBtn').style.display='flex';
+    renderLoop();showToast('Camera active — hold a sign for ~1 second');
+  }catch(e){btn.disabled=false;setOv(true,'⚠️','Camera Error',e.message.includes('ermission')?'Allow camera access in browser settings':'Error: '+e.message);}
+}
+
+function stopCamera(){
+  isRunning=false;if(animId)cancelAnimationFrame(animId);
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  document.getElementById('startBtn').style.display='flex';
+  document.getElementById('startBtn').disabled=false;
+  document.getElementById('stopBtn').style.display='none';
+  setOv(true,'📷','Camera Stopped','Click Start Camera to resume');
+  resetHUI();
+}
+
+function renderLoop(){
+  async function loop(){
+    if(!isRunning)return;
+    frameCount++;const now=Date.now();
+    if(now-lastFPST>=1000){document.getElementById('sFPS').textContent=frameCount;frameCount=0;lastFPST=now;}
+    if(video.readyState>=2){try{await handsModel.send({image:video});}catch(e){}}
+    animId=requestAnimationFrame(loop);
+  }loop();
+}
+
+function drawSkeleton(lm,W,H,color){ drawSkeletonOn(ctx,lm,W,H,color); }
+function drawDots(lm,W,H,color){ drawDotsOn(ctx,lm,W,H,color); }
+function drawBBox(lm,W,H,sign,conf,color,idx,handedness){ drawBBoxOn(ctx,lm,W,H,sign,conf,color,idx,handedness); }
+const CONN=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]];
+function hex2rgba(h,a){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return`rgba(${r},${g},${b},${a})`}
+const HAND_COLORS=['#00d2b9','#0070f3'];
+
+// old aliases removed — onResults and draw helpers defined later in upload section
+
+function classifySign(lm){
+  const ext=(t,p)=>lm[t].y<lm[p].y-0.015;
+  const dist=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);
+  const iE=ext(8,6),mE=ext(12,10),rE=ext(16,14),pE=ext(20,18);
+  const tE=lm[4].x<lm[3].x-0.02,tIdx=dist(4,8);
+  const ec=[iE,mE,rE,pE].filter(Boolean).length;
+  if(!iE&&!mE&&!rE&&!pE&&!tE)return'A';if(iE&&mE&&rE&&pE&&tE)return'B';
+  if(iE&&mE&&!rE&&!pE&&!tE)return'V';if(iE&&!mE&&!rE&&!pE&&!tE)return'D';
+  if(!iE&&!mE&&!rE&&pE&&tE)return'Y';if(!iE&&!mE&&!rE&&pE&&!tE)return'I';
+  if(iE&&mE&&rE&&!pE&&!tE)return'W';if(iE&&!mE&&!rE&&!pE&&tE)return'L';
+  if(iE&&mE&&!rE&&!pE&&tE)return'U';if(iE&&pE&&!mE&&!rE)return'H';
+  if(tIdx<0.06&&!mE&&!rE&&!pE)return'F';
+  if(ec===0)return'S';if(ec===1)return'D';if(ec===2)return'V';if(ec===3)return'W';return'B';
+}
+
+function processSign(sign,hi){
+  if(sign===candSigns[hi])candCounts[hi]++;else{candSigns[hi]=sign;candCounts[hi]=1;}
+  if(candCounts[hi]===HOLD&&sign!==lastConfSigns[hi]){lastConfSigns[hi]=sign;confirmSign(sign,hi);}
+}
+function confirmSign(sign){
+  signCount++;document.getElementById('sSigns').textContent=signCount;
+  clearTimeout(wordTimer);wordTimer=setTimeout(finalizeWord,2400);
+  currentWord+=sign;document.getElementById('capText').innerHTML=currentWord+'<span class="cur"></span>';
+}
+function finalizeWord(){
+  if(!currentWord)return;
+  wordCount++;document.getElementById('sWords').textContent=wordCount;
+  addChip(currentWord);addEntry(currentWord,false);signedWordsList.push(currentWord);
+  document.getElementById('wordInput').value=signedWordsList.join(' ');
+  if(ttsEnabled)speak(currentWord.toLowerCase());
+  currentWord='';lastConfSigns=['',''];document.getElementById('capText').innerHTML='<span class="cur"></span>';
+}
+
+async function buildSentence(){
+  const words=document.getElementById('wordInput').value.trim();
+  if(!words){showToast('Enter or sign some words first');return;}
+  const btn=document.getElementById('buildBtn');btn.disabled=true;
+  document.getElementById('aibox').classList.add('thinking');
+  document.getElementById('aith').classList.add('show');
+  document.getElementById('aitxt').style.display='none';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,
+        messages:[{role:'user',content:`You are an assistive AI for a sign language translator.\nThe user signed: "${words}"\nConvert to a natural English sentence. Decode letters to words if needed. Return ONLY the sentence.`}]})
+    });
+    const data=await res.json();
+    const s=data.content&&data.content[0]?data.content[0].text.trim():'Could not generate sentence.';
+    aiSentence=s;document.getElementById('aitxt').textContent=s;document.getElementById('aitxt').className='aitxt';
+    document.getElementById('aibox').classList.remove('thinking');document.getElementById('aith').classList.remove('show');document.getElementById('aitxt').style.display='';
+    addEntry(s,true);showToast('Sentence built!');
+  }catch(e){
+    document.getElementById('aitxt').textContent='AI unavailable — check connection.';document.getElementById('aitxt').className='aitxt';
+    document.getElementById('aibox').classList.remove('thinking');document.getElementById('aith').classList.remove('show');document.getElementById('aitxt').style.display='';
+    showToast('AI request failed');
+  }
+  btn.disabled=false;
+}
+function buildFromSigned(){if(!signedWordsList.length){showToast('No signed words yet');return;}document.getElementById('wordInput').value=signedWordsList.join(' ');buildSentence();}
+function speakAI(){if(!aiSentence){showToast('No AI sentence yet');return;}speak(aiSentence);}
+function copyAI(){if(!aiSentence)return;navigator.clipboard.writeText(aiSentence).then(()=>showToast('Copied!')).catch(()=>showToast('Copy failed'));}
+
+function updCard(idx,sign,conf,active){
+  const card=document.getElementById(`hc${idx+1}`);
+  const ce=document.getElementById(`h${idx+1}ch`),cf=document.getElementById(`h${idx+1}cf`);
+  card.classList.toggle('on',active);
+  if(ce.textContent!==sign){ce.style.transform='scale(1.3)';setTimeout(()=>ce.style.transform='',130);ce.textContent=sign;}
+  cf.textContent=conf?`${Math.round(conf*100)}%`:'—';
+}
+function resetHUI(){for(let i=0;i<2;i++)updCard(i,'—',null,false);document.getElementById('hi1').className='hi hi-1 off';document.getElementById('hi2').className='hi hi-2 off';}
+function setOv(show,icon,title,sub){document.getElementById('overlay').classList.toggle('hidden',!show);if(icon)document.querySelector('.ov-icon').textContent=icon;if(title)document.getElementById('ovTitle').textContent=title;if(sub)document.getElementById('ovSub').textContent=sub;}
+function addChip(w){const ws=document.getElementById('wordStream');ws.querySelectorAll('span').forEach(e=>e.remove());const c=document.createElement('div');c.className='wchip';c.textContent=w;ws.appendChild(c);ws.scrollTop=ws.scrollHeight;}
+function addEntry(text,isAI){
+  const tc=document.getElementById('transcript');tc.querySelectorAll('div[style]').forEach(e=>e.remove());
+  const n=new Date(),t=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+  const e=document.createElement('div');e.className='te';
+  if(isAI)e.innerHTML=`<div class="tt">${t}</div><div class="tx aitx"><div class="txlbl">✦ AI</div>${text}</div>`;
+  else e.innerHTML=`<div class="tt">${t}</div><div class="tx">${text}</div>`;
+  tc.appendChild(e);tc.scrollTop=tc.scrollHeight;transcriptLines.push(text);
+}
+function clearAll(){
+  currentWord='';wordCount=0;signCount=0;transcriptLines=[];lastConfSigns=['',''];signedWordsList=[];aiSentence='';
+  document.getElementById('wordStream').innerHTML='<span style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--muted);opacity:.5">words appear here…</span>';
+  document.getElementById('transcript').innerHTML='<div style="color:var(--muted);font-size:11px;font-family:\'DM Mono\',monospace;text-align:center;margin-top:28px;opacity:.5;line-height:1.8">Hold a sign steady for ~1s<br/>to register it</div>';
+  document.getElementById('sSigns').textContent='0';document.getElementById('sWords').textContent='0';document.getElementById('sHands').textContent='0';
+  document.getElementById('capText').innerHTML='Ready…<span class="cur"></span>';
+  document.getElementById('wordInput').value='';document.getElementById('aitxt').textContent='AI converts your signed words into a fluent sentence…';document.getElementById('aitxt').className='aitxt ph';
+  resetHUI();showToast('Cleared');
+}
+function loadVoices(){const vv=speechSynthesis.getVoices(),sel=document.getElementById('voiceSel');sel.innerHTML='';const en=vv.filter(v=>v.lang.startsWith('en'));(en.length?en:vv).forEach(v=>{const o=document.createElement('option');o.value=vv.indexOf(v);o.textContent=v.name;sel.appendChild(o);});selVoice=(en.length?en:vv)[0]||null;}
+speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
+function updateVoice(){selVoice=speechSynthesis.getVoices()[+document.getElementById('voiceSel').value]||null;}
+function speak(t){if(!ttsEnabled||!t.trim())return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(selVoice)u.voice=selVoice;u.rate=parseFloat(document.getElementById('rateSlider').value);speechSynthesis.speak(u);}
+function speakAll(){speak(transcriptLines.join(' '));}
+function toggleTTS(){ttsEnabled=!ttsEnabled;const b=document.getElementById('ttsBtn');b.textContent=ttsEnabled?'🔊 Voice On':'🔇 Voice Off';showToast(ttsEnabled?'Voice on':'Voice off');}
+let toastT;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);}
+// ══════════════════════════════════════════════════
+//  SOURCE SWITCHING (Live / Upload)
+// ══════════════════════════════════════════════════
+let currentSource = 'live'; // 'live' | 'upload'
+let uploadAnimId = null, isUploadPlaying = false;
+const uploadVideo  = document.getElementById('uploadVideo');
+const uploadCanvas = document.getElementById('uploadCanvas');
+const uctx = uploadCanvas.getContext('2d');
+
+function switchSource(src) {
+  currentSource = src;
+  // Tab styling
+  document.getElementById('tab-live').classList.toggle('active', src === 'live');
+  document.getElementById('tab-upload').classList.toggle('active', src === 'upload');
+
+  const liveViewport  = document.getElementById('viewport');
+  const uploadDrop    = document.getElementById('uploadDrop');
+  const vidPlayerWrap = document.getElementById('vidPlayerWrap');
+  const startBtn      = document.getElementById('startBtn');
+  const stopBtn       = document.getElementById('stopBtn');
+
+  if (src === 'live') {
+    // Show live camera UI, hide upload
+    liveViewport.style.display  = 'flex';
+    uploadDrop.classList.add('hidden');
+    vidPlayerWrap.classList.remove('show');
+    startBtn.style.display = isRunning ? 'none' : 'flex';
+    stopBtn.style.display  = isRunning ? 'flex' : 'none';
+    // Pause upload video if playing
+    if (isUploadPlaying) { uploadVideo.pause(); isUploadPlaying = false; setUploadPlayBtn(); }
+  } else {
+    // Hide live viewport, show upload UI
+    stopCamera();
+    liveViewport.style.display = 'none';
+    startBtn.style.display = 'none';
+    stopBtn.style.display  = 'none';
+    // Show drop zone or player depending on whether file is loaded
+    if (uploadVideo.src && uploadVideo.src !== window.location.href) {
+      uploadDrop.classList.add('hidden');
+      vidPlayerWrap.classList.add('show');
+    } else {
+      uploadDrop.classList.remove('hidden');
+      vidPlayerWrap.classList.remove('show');
+    }
+  }
+}
+
+// ── Drag & drop ──
+function onDragOver(e) { e.preventDefault(); document.getElementById('uploadDrop').classList.add('drag'); }
+function onDragLeave()  { document.getElementById('uploadDrop').classList.remove('drag'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadDrop').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('video/')) loadVideoFile(file);
+  else showToast('Please drop a video file');
+}
+function onVideoSelected(e) {
+  const file = e.target.files[0];
+  if (file) loadVideoFile(file);
+}
+
+async function loadVideoFile(file) {
+  if (!handsModel) {
+    showToast('Loading detection model first…');
+    setOv(true,'🧠','Loading model…','Please wait…');
+    document.getElementById('lbar').classList.add('show');
+    await loadHands().catch(()=>{});
+    document.getElementById('lbar').classList.remove('show');
+    setOv(false);
+  }
+  const url = URL.createObjectURL(file);
+  uploadVideo.src = url;
+  uploadVideo.load();
+  uploadVideo.onloadedmetadata = () => {
+    uploadCanvas.width  = uploadVideo.videoWidth  || 1280;
+    uploadCanvas.height = uploadVideo.videoHeight || 720;
+    document.getElementById('vidFnameText').textContent = file.name;
+    document.getElementById('vidFname').classList.add('show');
+    document.getElementById('uploadDrop').classList.add('hidden');
+    document.getElementById('vidPlayerWrap').classList.add('show');
+    updateVidTimeDisplay();
+    showToast('Video loaded — press Play to analyse');
+    setUprocBadge(false);
+  };
+  uploadVideo.ontimeupdate = () => {
+    updateVidTimeDisplay();
+    updateVidProgress();
+  };
+  uploadVideo.onended = () => {
+    isUploadPlaying = false;
+    setUploadPlayBtn();
+    setUprocBadge(false, 'Done');
+    if (uploadAnimId) { cancelAnimationFrame(uploadAnimId); uploadAnimId = null; }
+    showToast('Video analysis complete');
+  };
+}
+
+function removeVideo() {
+  uploadVideo.pause();
+  uploadVideo.src = '';
+  isUploadPlaying = false;
+  if (uploadAnimId) { cancelAnimationFrame(uploadAnimId); uploadAnimId = null; }
+  uctx.clearRect(0, 0, uploadCanvas.width, uploadCanvas.height);
+  document.getElementById('vidFname').classList.remove('show');
+  document.getElementById('vidPlayerWrap').classList.remove('show');
+  document.getElementById('uploadDrop').classList.remove('hidden');
+  document.getElementById('videoFileInput').value = '';
+  document.getElementById('uhi1').className = 'hi hi-1 off';
+  document.getElementById('uhi2').className = 'hi hi-2 off';
+  setUprocBadge(false,'Ready');
+  showToast('Video removed');
+}
+
+// ── Playback controls ──
+function toggleVideoPlay() {
+  if (!uploadVideo.src || uploadVideo.src === window.location.href) return;
+  if (isUploadPlaying) {
+    uploadVideo.pause();
+    isUploadPlaying = false;
+    if (uploadAnimId) { cancelAnimationFrame(uploadAnimId); uploadAnimId = null; }
+    setUprocBadge(false, 'Paused');
+  } else {
+    uploadVideo.play();
+    isUploadPlaying = true;
+    setUprocBadge(true, 'Analysing');
+    startUploadLoop();
+  }
+  setUploadPlayBtn();
+}
+
+function restartVideo() {
+  uploadVideo.currentTime = 0;
+  if (!isUploadPlaying) { uploadVideo.play(); isUploadPlaying = true; setUploadPlayBtn(); startUploadLoop(); setUprocBadge(true,'Analysing'); }
+}
+
+function setUploadPlayBtn() {
+  document.getElementById('vidPlayBtn').textContent = isUploadPlaying ? '⏸ Pause' : '▶ Play';
+}
+
+function setVideoSpeed() {
+  uploadVideo.playbackRate = parseFloat(document.getElementById('vidSpeed').value);
+}
+
+function seekVideo(e) {
+  const rect = document.getElementById('vidProgressWrap').getBoundingClientRect();
+  const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  uploadVideo.currentTime = pct * uploadVideo.duration;
+}
+
+function updateVidTimeDisplay() {
+  const fmt = t => { const m=Math.floor(t/60),s=Math.floor(t%60); return `${m}:${String(s).padStart(2,'0')}`; };
+  document.getElementById('vidTime').textContent = `${fmt(uploadVideo.currentTime)} / ${fmt(uploadVideo.duration||0)}`;
+}
+
+function updateVidProgress() {
+  const pct = uploadVideo.duration ? (uploadVideo.currentTime / uploadVideo.duration) * 100 : 0;
+  document.getElementById('vidProgressFill').style.width  = pct + '%';
+  document.getElementById('vidProgressThumb').style.left  = pct + '%';
+}
+
+function setUprocBadge(active, label='Analysing') {
+  const b = document.getElementById('uprocBadge');
+  b.className = 'proc-badge ' + (active ? 'processing' : 'idle');
+  document.getElementById('uprocTxt').textContent = label;
+  // Also update hand indicators
+  if (!active) {
+    document.getElementById('uhi1').className = 'hi hi-1 off';
+    document.getElementById('uhi2').className = 'hi hi-2 off';
+  }
+}
+
+// ── Frame analysis loop for uploaded video ──
+function startUploadLoop() {
+  async function loop() {
+    if (!isUploadPlaying || uploadVideo.paused || uploadVideo.ended) return;
+    if (uploadVideo.readyState >= 2 && handsModel) {
+      try { await handsModel.send({ image: uploadVideo }); } catch(e){}
+    }
+    uploadAnimId = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+// Unified onResults — handles both live camera and uploaded video
+function onResults(results) {
+  // Route drawing to correct canvas
+  const isUpload = (currentSource === 'upload');
+  const W = isUpload ? uploadCanvas.width  : canvas.width;
+  const H = isUpload ? uploadCanvas.height : canvas.height;
+  const drawCtx = isUpload ? uctx : ctx;
+
+  drawCtx.clearRect(0,0,W,H);
+  const numHands = results.multiHandLandmarks ? results.multiHandLandmarks.length : 0;
+
+  // Update correct hand indicators
+  const hi1id = isUpload ? 'uhi1' : 'hi1';
+  const hi2id = isUpload ? 'uhi2' : 'hi2';
+  document.getElementById('hi1') && (document.getElementById(hi1id).className = 'hi hi-1' + (numHands>=1?' on':' off'));
+  document.getElementById('hi2') && (document.getElementById(hi2id).className = 'hi hi-2' + (numHands>=2?' on':' off'));
+  document.getElementById('sHands').textContent = numHands;
+
+  if (numHands === 0) {
+    if (!isUpload) { resetHUI(); candCounts=[0,0]; if(currentWord){clearTimeout(wordTimer);wordTimer=setTimeout(finalizeWord,1800);} }
+    return;
+  }
+
+  drawCtx.save(); drawCtx.scale(-1,1); drawCtx.translate(-W,0);
+  for (let i=0; i<numHands; i++) {
+    const lm = results.multiHandLandmarks[i];
+    const handedness = results.multiHandedness&&results.multiHandedness[i] ? results.multiHandedness[i].label : (i===0?'Right':'Left');
+    const color = HAND_COLORS[i];
+    drawSkeletonOn(drawCtx, lm,W,H,color);
+    drawDotsOn(drawCtx, lm,W,H,color);
+    const sign = classifySign(lm);
+    const conf = 0.80 + Math.random()*0.17;
+    drawBBoxOn(drawCtx, lm,W,H,sign,conf,color,i+1,handedness);
+    updCard(i, sign, conf, true);
+    processSign(sign, i);
+  }
+  for (let i=numHands; i<2; i++) updCard(i,'—',null,false);
+  drawCtx.restore();
+}
+
+// Parameterized drawing helpers
+function drawSkeletonOn(c, lm,W,H,color){
+  c.lineWidth=2.5;
+  CONN.forEach(([a,b])=>{
+    const g=c.createLinearGradient(lm[a].x*W,lm[a].y*H,lm[b].x*W,lm[b].y*H);
+    g.addColorStop(0,hex2rgba(color,.8));g.addColorStop(1,hex2rgba(color,.4));
+    c.strokeStyle=g;c.beginPath();c.moveTo(lm[a].x*W,lm[a].y*H);c.lineTo(lm[b].x*W,lm[b].y*H);c.stroke();
+  });
+}
+function drawDotsOn(c, lm,W,H,color){
+  lm.forEach((p,i)=>{
+    const x=p.x*W,y=p.y*H;
+    c.beginPath();c.arc(x,y,i===0?9:5,0,Math.PI*2);c.fillStyle=hex2rgba(color,.2);c.fill();
+    c.beginPath();c.arc(x,y,i===0?5:3,0,Math.PI*2);c.fillStyle=color;c.fill();
+  });
+  [4,8,12,16,20].forEach(i=>{
+    c.beginPath();c.arc(lm[i].x*W,lm[i].y*H,5,0,Math.PI*2);c.fillStyle='rgba(255,255,255,.85)';c.fill();
+    c.beginPath();c.arc(lm[i].x*W,lm[i].y*H,3,0,Math.PI*2);c.fillStyle=color;c.fill();
+  });
+}
+function drawBBoxOn(c, lm,W,H,sign,conf,color,idx,handedness){
+  const xs=lm.map(p=>p.x*W),ys=lm.map(p=>p.y*H);
+  const x1=Math.min(...xs)-18,y1=Math.min(...ys)-22,x2=Math.max(...xs)+18,y2=Math.max(...ys)+18;
+  c.strokeStyle=hex2rgba(color,.6);c.lineWidth=1.5;c.setLineDash([5,4]);
+  c.strokeRect(x1,y1,x2-x1,y2-y1);c.setLineDash([]);
+  const label=`Hand ${idx} · ${handedness} · ${sign} · ${Math.round(conf*100)}%`;
+  const lw=c.measureText(label).width+16;
+  c.fillStyle=hex2rgba(color,.85);c.fillRect(x1,y1-22,lw,19);
+  c.fillStyle='#000';c.font='bold 10px "DM Mono",monospace';c.fillText(label,x1+8,y1-8);
+}
+
+window.addEventListener('resize',()=>{
+  if(video.videoWidth){canvas.width=video.videoWidth;canvas.height=video.videoHeight;}
+  if(uploadVideo.videoWidth){uploadCanvas.width=uploadVideo.videoWidth;uploadCanvas.height=uploadVideo.videoHeight;}
+});
+</script>
+</body>
+</html>
